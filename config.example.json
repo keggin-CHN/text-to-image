@@ -1,0 +1,16 @@
+{
+  "_comment": "Configuration template (copy as config.json and fill in actual values)",
+  "api_key": "your_google_api_key_here",
+  "base_url": "https://generativelanguage.googleapis.com",
+  "port": 5000,
+  "password": "your_admin_password",
+  "debug": false,
+  "max_images_per_session": 10,
+  "allowed_image_sizes": [
+    "1:1",
+    "9:16", 
+    "16:9",
+    "3:4",
+    "4:3"
+  ]
+}

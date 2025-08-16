@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Imagen3 图像生成服务</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .header p { font-size: 1.2em; opacity: 0.9; }
+        .logout-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .logout-btn:hover { background: rgba(255,255,255,0.3); }
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+        .input-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+        }
+        .input-group { margin-bottom: 20px; }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        textarea, select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        textarea { resize: vertical; min-height: 120px; }
+        .generate-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .generate-btn:hover { transform: translateY(-2px); }
+        .generate-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .result-section { text-align: center; }
+        .loading { display: none; color: #667eea; font-size: 18px; margin: 20px 0; }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .result-image {
+            max-width: 100%;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin: 20px 0;
+        }
+        .image-gallery { grid-column: 1 / -1; margin-top: 30px; }
+        .gallery-title {
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #333;
+        }
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        .gallery-item {
+            background: #f8f9fa;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        .gallery-item:hover { transform: translateY(-5px); }
+        .gallery-item img { width: 100%; height: 200px; object-fit: cover; }
+        .gallery-item-info { padding: 15px; }
+        .error {
+            color: #ff6b6b;
+            background: #ffe0e0;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        @media (max-width: 768px) {
+            .main-content { grid-template-columns: 1fr; }
+            .header h1 { font-size: 2em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 Imagen3 图像生成服务</h1>
+            <p>基于Google Imagen3 API的AI图像生成工具</p>
+            <a href="/logout" class="logout-btn">🚪 退出</a>
+        </div>
+        
+        <div class="main-content">
+            <div class="input-section">
+                <h2>生成图像</h2>
+                
+                <div class="input-group">
+                    <label for="prompt">图像描述 (建议使用英文)</label>
+                    <textarea id="prompt" placeholder="例如: A beautiful sunset over mountains, photorealistic quality"></textarea>
+                </div>
+                
+                <div class="input-group">
+                    <label for="aspect-ratio">宽高比</label>
+                    <select id="aspect-ratio">
+                        <option value="1:1">1:1 (正方形)</option>
+                        <option value="4:3">4:3 (全屏)</option>
+                        <option value="3:4">3:4 (竖屏全屏)</option>
+                        <option value="16:9">16:9 (宽屏)</option>
+                        <option value="9:16">9:16 (竖屏)</option>
+                    </select>
+                </div>
+                
+                <button class="generate-btn" onclick="generateImage()">🚀 生成图像</button>
+            </div>
+            
+            <div class="result-section">
+                <h2>生成结果</h2>
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>正在生成图像，请稍候...</p>
+                </div>
+                <div id="result"></div>
+            </div>
+            
+            <div class="image-gallery">
+                <h2 class="gallery-title">📸 历史生成记录</h2>
+                <div class="gallery-grid" id="gallery"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function generateImage() {
+            const prompt = document.getElementById('prompt').value.trim();
+            const aspectRatio = document.getElementById('aspect-ratio').value;
+            const resultDiv = document.getElementById('result');
+            const loadingDiv = document.getElementById('loading');
+            const generateBtn = document.querySelector('.generate-btn');
+            
+            if (!prompt) {
+                resultDiv.innerHTML = '<div class="error">请输入图像描述</div>';
+                return;
+            }
+            
+            loadingDiv.style.display = 'block';
+            resultDiv.innerHTML = '';
+            generateBtn.disabled = true;
+            generateBtn.textContent = '生成中...';
+            
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        prompt: prompt, 
+                        aspect_ratio: aspectRatio
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `
+                        <div>
+                            <h3>✅ 生成成功！</h3>
+                            <img src="/${data.image_path}" alt="生成的图像" class="result-image">
+                            <p><strong>提示词:</strong> ${prompt}</p>
+                            <p><strong>宽高比:</strong> ${aspectRatio}</p>
+                        </div>
+                    `;
+                    loadGallery();
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ 生成失败: ${data.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ 请求失败: ${error.message}</div>`;
+            } finally {
+                loadingDiv.style.display = 'none';
+                generateBtn.disabled = false;
+                generateBtn.textContent = '🚀 生成图像';
+            }
+        }
+        
+        async function loadGallery() {
+            try {
+                const response = await fetch('/images');
+                const images = await response.json();
+                const galleryDiv = document.getElementById('gallery');
+                
+                if (images.length === 0) {
+                    galleryDiv.innerHTML = '<p style="text-align: center; color: #666;">暂无生成记录</p>';
+                    return;
+                }
+                
+                galleryDiv.innerHTML = images.map(img => `
+                    <div class="gallery-item">
+                        <img src="${img.path}" alt="生成的图像">
+                        <div class="gallery-item-info">
+                            <p><strong>文件名:</strong> ${img.filename}</p>
+                            <p><strong>创建时间:</strong> ${img.created}</p>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('加载图库失败:', error);
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', loadGallery);
+        document.getElementById('prompt').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                generateImage();
+            }
+        });
+    </script>
+</body>
+</html>
